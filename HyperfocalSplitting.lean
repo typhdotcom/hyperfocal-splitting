@@ -3,7 +3,10 @@ Copyright (c) 2026 typh. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: typh
 -/
-import Mathlib
+import Mathlib.GroupTheory.Abelianization.Defs
+import Mathlib.GroupTheory.Nilpotent
+import Mathlib.GroupTheory.Sylow
+import Mathlib.Tactic.Group
 
 /-!
 # Splitting of the hyperfocal subgroup modulo its derived subgroup
@@ -411,45 +414,9 @@ theorem exists_complement_mod_commutator (P : Sylow p Γ) :
     · intro h
       exact (pow_eq_one_iff_of_coprime hm_coprime_A).mp ⟨h, hpow_card a⟩
     · rintro rfl; simp
-  -- Modular inverse `d` of `m` mod `|A|`.
-  have hA_pos : 0 < Nat.card A := Nat.card_pos
-  let d : ℕ := (m.gcdA (Nat.card A) % (Nat.card A : ℤ)).toNat
-  have hmd_pow : ∀ a : A, (a ^ d) ^ m = a := by
-    intro a
-    have hbez : (m : ℤ) * m.gcdA (Nat.card A) + (Nat.card A : ℤ) * m.gcdB (Nat.card A) = 1 := by
-      have h := Nat.gcd_eq_gcd_ab m (Nat.card A)
-      rw [hm_coprime_A.gcd_eq_one, Nat.cast_one] at h
-      linarith
-    have hmod : (m : ℤ) * (d : ℤ) ≡ 1 [ZMOD (Nat.card A : ℤ)] := by
-      have hdn : (d : ℤ) = m.gcdA (Nat.card A) % (Nat.card A : ℤ) :=
-        Int.toNat_of_nonneg (Int.emod_nonneg _ (Int.natCast_ne_zero.mpr hA_pos.ne'))
-      rw [hdn]
-      calc (m : ℤ) * (m.gcdA (Nat.card A) % (Nat.card A : ℤ))
-          ≡ (m : ℤ) * m.gcdA (Nat.card A) [ZMOD (Nat.card A : ℤ)] :=
-            Int.ModEq.mul_left _ (Int.mod_modEq _ _)
-        _ ≡ 1 [ZMOD (Nat.card A : ℤ)] := by
-            rw [Int.modEq_iff_dvd]
-            refine ⟨m.gcdB (Nat.card A), ?_⟩
-            linarith
-    have hmod_nat : (m * d) ≡ 1 [MOD Nat.card A] := by
-      rw [← Int.natCast_modEq_iff]
-      simpa [Nat.cast_mul] using hmod
-    rw [← pow_mul, mul_comm d m]
-    by_cases h0 : m * d = 0
-    · rw [h0] at hmod_nat
-      have hA1 : Nat.card A = 1 := Nat.dvd_one.mp (Int.ofNat_dvd.mp (by simpa using Nat.ModEq.dvd hmod_nat))
-      have ha1 : a = 1 := by
-        have := hpow_card a
-        rw [hA1, pow_one] at this
-        exact this
-      rw [ha1, one_pow]
-    · have h1 : 1 ≤ m * d := Nat.pos_of_ne_zero h0
-      have h2 : ((m * d - 1 : ℕ) : ℤ) = (m * d : ℤ) - 1 := Nat.cast_sub h1
-      have hdvd : (Nat.card A : ℤ) ∣ (m * d : ℤ) - 1 := Int.ModEq.dvd hmod.symm
-      rw [← h2] at hdvd
-      obtain ⟨q, hq⟩ := Int.ofNat_dvd.mp hdvd
-      have hmd_eq : m * d = 1 + Nat.card A * q := by omega
-      rw [hmd_eq, pow_add, pow_one, pow_mul, hpow_card a, one_pow, mul_one]
+  -- `a ↦ a ^ m` is a bijection of `A`.
+  let e : A ≃ A := powCoprime hm_coprime_A.symm
+  have hroot : ∀ a : A, e.symm a ^ m = a := fun a => e.apply_symm_apply a
   -- The complement `C = Φ⁻¹(1)`.
   let C : Subgroup P :=
     { carrier := {g : P | Φ g = 1}
@@ -488,7 +455,7 @@ theorem exists_complement_mod_commutator (P : Sylow p Γ) :
   · -- `C ⊔ RP = ⊤`.
     rw [eq_top_iff]
     intro g _
-    let target : A := actA g⁻¹ (Φ g ^ d)
+    let target : A := actA g⁻¹ (e.symm (Φ g))
     obtain ⟨r, hr⟩ := QuotientGroup.mk'_surjective (commutator RP) target
     have hrπ : π r = target := hr
     have hgrC : g * r.1 ∈ C := by
@@ -496,10 +463,10 @@ theorem exists_complement_mod_commutator (P : Sylow p Γ) :
       rw [hΦ_mul, hΦ_RP r, hrπ]
       have hact : actA g ((target ^ m)⁻¹) = (Φ g)⁻¹ := by
         rw [map_inv, map_pow]
-        have hgt : actA g target = Φ g ^ d := by
+        have hgt : actA g target = e.symm (Φ g) := by
           dsimp only [target]
           rw [← hactA_mul, mul_inv_cancel, hactA_one]
-        rw [hgt, hmd_pow (Φ g)]
+        rw [hgt, hroot (Φ g)]
       rw [hact, mul_inv_cancel]
     have hg_eq : g = (g * r.1) * r.1⁻¹ := by group
     rw [hg_eq]

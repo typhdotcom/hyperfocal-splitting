@@ -66,7 +66,7 @@ directly; the vanishing of the transfer `O^p(Γ) → R / R′` takes its place.
 
 Everything is in `HyperfocalSplitting.lean`: the definition of `O^p(Γ)`
 (`Hyperfocal.oPrime`, the normal closure of the elements of order prime to
-`p`), four lemmas about it, the theorem, and the two corollaries. Subgroups of
+`p`), a few lemmas about it, the theorem, and the two corollaries. Subgroups of
 `P` are stated in `Subgroup P`, so `R` appears as
 `(oPrime Γ p).subgroupOf P`. The proofs use no axioms beyond Lean's standard
 three (`propext`, `Classical.choice`, `Quot.sound`).
