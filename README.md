@@ -79,3 +79,7 @@ Requires [elan](https://github.com/leanprover/elan); `nix develop` provides it.
 lake exe cache get
 lake build
 ```
+
+## License
+
+Apache-2.0; see `LICENSE`.
