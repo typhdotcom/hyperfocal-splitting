@@ -19,11 +19,14 @@ Let `Γ` be a finite group, `p` a prime, `P` a Sylow `p`-subgroup of `Γ`, and
 * `exists_complement_of_isMulCommutative`: if `R` is abelian, it has a
   complement in `P`.
 * `eq_bot_of_le_frattini`: if `R` lies in every maximal subgroup of `P`, then
-  `R = 1`. This is the case `H = O^p(Γ)` of Tate's normal `p`-complement
-  theorem.
+  `R = 1`.
 
 Each has a general form, suffixed `_of_normal`, with `O^p(Γ)` replaced by any
 normal subgroup `N` of `Γ` with `O^p(N) = N`, and `R = P ∩ N`.
+
+* `coprime_card_oPrime_of_le_frattini`: Tate's normal `p`-complement theorem.
+  If `H` is normal in `Γ` and `P ∩ H` lies in every maximal subgroup of `P`,
+  then `O^p(H)` has order prime to `p`.
 
 Subgroups of `P` are stated in `Subgroup P`; `R` is `N.subgroupOf P`.
 
@@ -119,6 +122,22 @@ theorem oPrime_le {K : Subgroup Γ} [K.Normal] (hK : IsPGroup p (Γ ⧸ K)) : oP
     refine (QuotientGroup.eq_one_iff g).mp ?_
     exact (pow_eq_one_iff_of_coprime (Nat.Coprime.pow_left n hg.symm)).mp
       ⟨hn, by rw [← QuotientGroup.mk_pow, pow_orderOf_eq_one, QuotientGroup.mk_one]⟩
+
+/-- An isomorphism carries `O^p` into `O^p`. -/
+theorem map_oPrime_le {G G' : Type*} [Group G] [Group G'] (e : G ≃* G') :
+    (oPrime G p).map e.toMonoidHom ≤ oPrime G' p := by
+  refine (map_normalClosure_le _ _).trans (normalClosure_mono ?_)
+  rintro _ ⟨g, hg, rfl⟩
+  change (orderOf (e g)).Coprime p
+  rwa [e.orderOf_eq]
+
+instance : (oPrime Γ p).Characteristic :=
+  characteristic_iff_map_le.mpr map_oPrime_le
+
+theorem oPrime_eq_top_of_mulEquiv {G G' : Type*} [Group G] [Group G'] (e : G ≃* G')
+    (h : oPrime G p = ⊤) : oPrime G' p = ⊤ := by
+  rw [eq_top_iff, ← map_top_of_surjective e.toMonoidHom e.surjective, ← h]
+  exact map_oPrime_le e
 
 variable [Finite Γ] [hp : Fact p.Prime]
 
@@ -542,6 +561,28 @@ theorem eq_bot_of_le_frattini_of_normal (P : Sylow p Γ) (N : Subgroup Γ) [N.No
   obtain ⟨n, hn⟩ := (Subgroup.isNilpotent_iff_lowerCentralSeries RP).mp hRP_nil
   exact (hlcs n).symm.trans hn
 
+/-- **Tate's normal `p`-complement theorem.** Let `P` be a Sylow `p`-subgroup of
+a finite group `Γ` and `H` a normal subgroup of `Γ` such that `P ∩ H` lies in
+every maximal subgroup of `P`. Then `O^p(H)` has order prime to `p`. As
+`H / O^p(H)` is a `p`-group (`isPGroup_quotient_oPrime`), `O^p(H)` is a normal
+`p`-complement in `H`. -/
+theorem coprime_card_oPrime_of_le_frattini (P : Sylow p Γ) (H : Subgroup Γ) [H.Normal]
+    (hFrat : ∀ M : Subgroup P, IsCoatom M → H.subgroupOf (P : Subgroup Γ) ≤ M) :
+    (Nat.card (oPrime H p)).Coprime p := by
+  -- `N = O^p(H)` as a subgroup of `Γ`: normal, with `O^p(N) = N`.
+  let N : Subgroup Γ := (oPrime H p).map H.subtype
+  have hNH : N ≤ H := map_subtype_le _
+  have e : oPrime H p ≃* N := (oPrime H p).equivMapOfInjective H.subtype H.subtype_injective
+  have hbot : N.subgroupOf (P : Subgroup Γ) = ⊥ :=
+    eq_bot_of_le_frattini_of_normal P N (oPrime_eq_top_of_mulEquiv e oPrime_oPrime)
+      fun M hM _ hx => hFrat M hM (hNH hx)
+  -- `P ∩ N = 1`, so `|N| = [N : P ∩ N] = [PN : P]`, which divides `[Γ : P]`.
+  have hdisj : Disjoint (P : Subgroup Γ) N := (subgroupOf_eq_bot.mp hbot).symm
+  have hcard : Nat.card N = (P : Subgroup Γ).relIndex N := by
+    rw [← inf_relIndex_right, hdisj.eq_bot, relIndex_bot_left]
+  rw [Nat.card_congr e.toEquiv, hcard, ← relIndex_sup_normal]
+  exact Nat.Coprime.coprime_dvd_left (relIndex_dvd_index_of_le le_sup_left)
+    (hp.out.coprime_iff_not_dvd.mpr P.not_dvd_index).symm
 
 /-! ### The case `N = O^p(Γ)` -/
 
@@ -565,8 +606,7 @@ theorem exists_complement_of_isMulCommutative (P : Sylow p Γ)
   exists_complement_of_isMulCommutative_of_normal P _ oPrime_oPrime
 
 /-- If `R = P ∩ O^p(Γ)` lies in every maximal subgroup of `P`, then `R = 1`,
-so `O^p(Γ)` is a normal `p`-complement. This is the case `H = O^p(Γ)` of
-Tate's normal `p`-complement theorem. -/
+so `O^p(Γ)` is a normal `p`-complement. -/
 theorem eq_bot_of_le_frattini (P : Sylow p Γ)
     (hFrat : ∀ M : Subgroup P, IsCoatom M → (oPrime Γ p).subgroupOf (P : Subgroup Γ) ≤ M) :
     (oPrime Γ p).subgroupOf (P : Subgroup Γ) = ⊥ :=

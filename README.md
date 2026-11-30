@@ -19,8 +19,6 @@ abelian, then `R` has a complement in `P`.
 
 **Corollary** (`Hyperfocal.eq_bot_of_le_frattini`). If `R ≤ Φ(P)`, the
 Frattini subgroup of `P`, then `R = 1`, so `O^p(Γ)` is a normal
-`p`-complement. This is the case `H = O^p(Γ)` of Tate's normal `p`-complement
-theorem: a normal subgroup `H` of `Γ` with `H ∩ P ≤ Φ(P)` has a normal
 `p`-complement.
 
 **General form** (`Hyperfocal.exists_complement_mod_commutator_of_normal`,
@@ -29,6 +27,12 @@ theorem: a normal subgroup `H` of `Γ` with `H ∩ P ≤ Φ(P)` has a normal
 `O^p(Γ)` replaced by any normal subgroup `N` of `Γ` with `O^p(N) = N`, and
 `R = P ∩ N`. This is the theorem applied to the group `PN`, since
 `O^p(PN) = N`.
+
+**Tate's normal `p`-complement theorem**
+(`Hyperfocal.coprime_card_oPrime_of_le_frattini`). If `H` is a normal subgroup
+of `Γ` with `P ∩ H ≤ Φ(P)`, then `H` has a normal `p`-complement: `O^p(H)` has
+order prime to `p`. This is the second corollary in general form with
+`N = O^p(H)`.
 
 There are no hypotheses on `Γ` beyond finiteness. The complement is taken
 modulo `R′`, and `R` itself need not have a complement in `P`: for `Γ` the
@@ -64,6 +68,10 @@ acts by conjugation.
 The second corollary follows: if `R ≤ Φ(P)` then `C` lies in no maximal
 subgroup of `P`, so `C = P`, so `R = R′`, so `R = 1` because `R` is nilpotent.
 
+Tate's theorem follows: `N = O^p(H)` is normal in `Γ` with `O^p(N) = N` and
+`P ∩ N ≤ P ∩ H ≤ Φ(P)`, so `P ∩ N = 1`, so `|N| = [PN : P]`, which divides
+`[Γ : P]`.
+
 ## Context
 
 The proof is an averaging argument in the style of Gaschütz's complement
@@ -76,8 +84,9 @@ on `R`.
 Everything is in `HyperfocalSplitting.lean`: the definition of `O^p(Γ)`
 (`Hyperfocal.oPrime`, the normal closure of the elements of order prime to
 `p`; `isPGroup_quotient_oPrime` and `oPrime_le` show it is the smallest normal
-subgroup with `p`-group quotient), a few lemmas, the theorem, and the two
-corollaries, each in the general form and for `N = O^p(Γ)`. Subgroups of
+subgroup with `p`-group quotient), a few lemmas, the theorem and the two
+corollaries, each in the general form and for `N = O^p(Γ)`, and Tate's
+theorem. Subgroups of
 `P` are stated in `Subgroup P`, so `R` appears as
 `(oPrime Γ p).subgroupOf P`. The proofs use no axioms beyond Lean's standard
 three (`propext`, `Classical.choice`, `Quot.sound`).
