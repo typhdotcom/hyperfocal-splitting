@@ -3,10 +3,12 @@ Copyright (c) 2026 typh. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: typh
 -/
-import Mathlib.GroupTheory.Abelianization.Defs
-import Mathlib.GroupTheory.Nilpotent
-import Mathlib.GroupTheory.Sylow
-import Mathlib.Tactic.Group
+module
+
+public import Mathlib.GroupTheory.Abelianization.Defs
+public import Mathlib.GroupTheory.Nilpotent
+public import Mathlib.GroupTheory.Sylow
+public import Mathlib.Tactic.Group
 
 /-!
 # Splitting of the hyperfocal subgroup modulo its derived subgroup
@@ -53,6 +55,8 @@ Take `C = Φ⁻¹(1)`, a subgroup by the crossed homomorphism identity. As
 `Φ(r) = 1` iff `r ∈ R′`, giving `C ∩ R = R′`; and for each `g ∈ P` there is
 `r ∈ R` with `Φ(gr) = Φ(g) · (g • Φ(r)) = 1`, giving `CR = P`.
 -/
+
+@[expose] public section
 
 namespace Hyperfocal
 open Subgroup
@@ -194,8 +198,9 @@ theorem exists_complement_mod_commutator_of_normal (P : Sylow p Γ) (N : Subgrou
   set RN : Subgroup N := (P : Subgroup Γ).subgroupOf N with hRN_def
   let _ : Fintype (N ⧸ RN) := Fintype.ofFinite (N ⧸ RN)
   -- Abelianization `A = R_P ⧸ [R_P, R_P]` as a finite abelian `p`-group.
-  let A := Abelianization RP
-  let π : RP →* A := Abelianization.of
+  let A := Group.Abelianization RP
+  let : CommGroup A := inferInstanceAs (CommGroup (Group.Abelianization RP))
+  let π : RP →* A := Group.Abelianization.of
   have hπ_surj : Function.Surjective π := QuotientGroup.mk'_surjective (commutator RP)
   let _ : Finite A := Finite.of_surjective π hπ_surj
   let _ : Fintype A := Fintype.ofFinite A
@@ -206,7 +211,7 @@ theorem exists_complement_mod_commutator_of_normal (P : Sylow p Γ) (N : Subgrou
   have hA_p : IsPGroup p A := by
     intro a
     obtain ⟨r, rfl⟩ := QuotientGroup.mk'_surjective (commutator RP) a
-    obtain ⟨n, hn⟩ := P.isPGroup' r.1
+    obtain ⟨n, hn⟩ := P.isPGroup r.1
     refine ⟨n, ?_⟩
     have hr : r ^ p ^ n = 1 := Subtype.ext (Subtype.ext (congrArg Subtype.val hn))
     change π r ^ p ^ n = 1
@@ -225,9 +230,9 @@ theorem exists_complement_mod_commutator_of_normal (P : Sylow p Γ) (N : Subgrou
     fun g h r => Subtype.ext (by
       change g * h * r.1 * (g * h)⁻¹ = g * (h * r.1 * h⁻¹) * g⁻¹
       group)
-  let actA : P → A →* A := fun g => Abelianization.map (conjRP g)
+  let actA : P → A →* A := fun g => Group.Abelianization.map (conjRP g)
   have hactA_π : ∀ (g : P) (r : RP), actA g (π r) = π (conjRP g r) := fun g r =>
-    Abelianization.map_of (conjRP g) r
+    Group.Abelianization.map_of (conjRP g) r
   have hactA_one : ∀ a : A, actA 1 a = a := fun a => by
     obtain ⟨r, rfl⟩ := QuotientGroup.mk'_surjective (commutator RP) a
     change actA 1 (π r) = π r
@@ -552,7 +557,7 @@ theorem eq_bot_of_le_frattini_of_normal (P : Sylow p Γ) (N : Subgroup Γ) [N.No
   have hRP_eq_comm : RP = ⁅RP, RP⁆ := by
     rw [← hCR, hCtop, top_inf_eq]
   -- `RP` is nilpotent, so `RP = ⁅RP, RP⁆` forces `RP = ⊥`.
-  have hRP_nil : Group.IsNilpotent RP := (P.isPGroup'.to_subgroup RP).isNilpotent
+  have hRP_nil : Group.IsNilpotent RP := (P.isPGroup.to_subgroup RP).isNilpotent
   have hlcs : ∀ n : ℕ, RP.lowerCentralSeries n = RP := by
     intro n
     induction n with
